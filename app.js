@@ -386,12 +386,18 @@ function confirmInline(sel, text) {
   return false;
 }
 
+// Nach dem Hinzufügen bleibt der Cursor im Namensfeld (Tastatur bleibt offen).
+function keepTyping() {
+  const f = $view.querySelector("#name");
+  if (f) f.focus({ preventScroll: true });
+}
+
 // ---------- Spieler ----------
 function viewPlayers() {
   setTitle("Spieler");
   $view.append(h(`
     <p class="st">${db.players.length} in eurer Runde</p>
-    <div class="grp"><div class="cell"><input type="text" id="name" placeholder="Neuer Spieler" maxlength="20" class="grow plain" autocomplete="off">
+    <div class="grp"><div class="cell"><input type="text" id="name" placeholder="Neuer Spieler" maxlength="20" class="grow plain" autocomplete="off" autocapitalize="words" enterkeyhint="next">
       <button class="pill" id="add">Hinzufügen</button></div></div>
     <div class="gh">Alle Spieler</div>
     <div class="grp inset60">${db.players.length ? db.players.map((p) => `
@@ -404,9 +410,11 @@ function viewPlayers() {
     if (!name) return;
     db.players.push({ id: uid(), name });
     save(); render();
+    keepTyping();
   };
   on("#add", "click", add);
-  on("#name", "keydown", (e) => e.key === "Enter" && add());
+  on("#add", "pointerdown", (e) => e.preventDefault());
+  on("#name", "keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } });
   on("[data-del]", "click", (e) => {
     const id = e.currentTarget.dataset.del;
     const used = db.games.some((g) => g.playerIds.includes(id));
@@ -442,7 +450,7 @@ function viewNewGame(_, edition) {
           return `<button class="cell" data-p="${p.id}"><span class="avatar ${i >= 0 ? "on" : ""}">${i >= 0 ? i + 1 : esc(p.name.slice(0, 1).toUpperCase())}</span>
             <span class="grow t17">${esc(p.name)}</span><span class="tick">${i >= 0 ? "✓" : ""}</span></button>`;
         }).join("")}
-        <div class="cell"><span class="avatar add">+</span><input type="text" id="name" placeholder="Neuer Spieler" maxlength="20" class="grow plain" autocomplete="off">
+        <div class="cell"><span class="avatar add">+</span><input type="text" id="name" placeholder="Neuer Spieler" maxlength="20" class="grow plain" autocomplete="off" autocapitalize="words" enterkeyhint="next">
           <button class="pill" id="add">Dazu</button></div>
       </div>
       <p class="foot">Die erste Person gibt in Runde 1.</p>
@@ -463,9 +471,11 @@ function viewNewGame(_, edition) {
       const p = { id: uid(), name };
       db.players.push(p); sel.players.push(p.id); save();
       const y = window.scrollY; draw(); window.scrollTo(0, y);
+      keepTyping();
     };
     on("#add", "click", add);
-    on("#name", "keydown", (e) => e.key === "Enter" && add());
+    on("#add", "pointerdown", (e) => e.preventDefault());
+    on("#name", "keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } });
     on("#start", "click", () => {
       const game = { id: uid(), edition: sel.edition, options: { ...sel.options }, playerIds: [...sel.players], rounds: [], startedAt: Date.now() };
       db.games.push(game); save();
