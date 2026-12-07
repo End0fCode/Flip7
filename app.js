@@ -90,6 +90,7 @@ function render() {
   fn(...args);
   document.body.classList.toggle("has-dock", !!$view.querySelector(".dock"));
   mountCharts();
+  if (typeof updateWake === "function") updateWake(fn === viewGame || fn === viewRound);
   $view.querySelectorAll("[data-game]").forEach((el) => el.addEventListener("click", () => go(viewGameDetail, el.dataset.game)));
   window.scrollTo(0, 0);
   onScroll();
@@ -745,6 +746,10 @@ function viewSettings() {
     <div class="grp">${[["auto", "Automatisch", "Wie das iPhone"], ["light", "Hell", ""], ["dark", "Dunkel", ""]].map(([id, label, sub]) => `
       <button class="cell" data-theme="${id}"><span class="grow t17">${label}${sub ? `<span class="l2 s13 block">${sub}</span>` : ""}</span><span class="tick">${theme === id ? "✓" : ""}</span></button>`).join("")}
     </div>
+    <div class="gh">Am Tisch</div>
+    <div class="grp">${[["haptic", "Vibration beim Antippen", "Ab iOS 18"], ["wake", "Display bleibt an", "Während eines Spiels"], ["confetti", "Konfetti beim Sieg", ""]].map(([k, label, sub]) => `
+      <button class="cell" data-set="${k}"><span class="grow t17">${label}${sub ? `<span class="l2 s13 block">${sub}</span>` : ""}</span><span class="tgl ${opt(k) ? "" : "off"}"></span></button>`).join("")}
+    </div>
     <div class="gh">App</div>
     <div class="grp">
       ${installed ? `<div class="cell"><span class="grow t17">Als App installiert</span><span class="tick">✓</span></div>`
@@ -765,7 +770,14 @@ function viewSettings() {
   on("[data-theme]", "click", (e) => {
     settings.theme = e.currentTarget.dataset.theme;
     localStorage.setItem(SET_KEY, JSON.stringify(settings));
-    applyAppearance(); render();
+    applyAppearance(); const y = scrollY; render(); scrollTo(0, y);
+  });
+  on("[data-set]", "click", (e) => {
+    const k = e.currentTarget.dataset.set;
+    settings[k] = !opt(k);
+    localStorage.setItem(SET_KEY, JSON.stringify(settings));
+    const y = scrollY; render(); scrollTo(0, y);
+    if (k === "confetti" && settings[k]) confetti();
   });
   on("#install", "click", async () => {
     if (!installEvt) return;
@@ -788,6 +800,80 @@ function viewSettings() {
   })();
 }
 TABS.settings = viewSettings;
+
+
+// ---------- Am Tisch: Vibration, Display an, Konfetti ----------
+const opt = (k) => settings[k] !== false; // Standard: an
+// Vibration: Android über navigator.vibrate; iOS (ab 18) über einen versteckten Schalter, dessen Umschalten iOS spürbar quittiert.
+const hapticSwitch = (() => {
+  const l = document.createElement("label");
+  l.setAttribute("aria-hidden", "true");
+  l.style.cssText = "position:fixed;left:-100px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none";
+  l.innerHTML = '<input type="checkbox" switch tabindex="-1">';
+  document.body.appendChild(l);
+  return l;
+})();
+function haptic() {
+  if (!opt("haptic")) return;
+  if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) { /* egal */ } return; }
+  hapticSwitch.click();
+}
+document.addEventListener("click", (e) => {
+  if (e.target === hapticSwitch || hapticSwitch.contains(e.target)) return;
+  const b = e.target.closest("button");
+  if (b && !b.disabled) haptic();
+}, true);
+
+// Display bleibt an, solange ein Spiel oder die Erfassung offen ist
+let wakeLock = null, wantWake = false;
+async function updateWake(want) {
+  wantWake = want && opt("wake");
+  try {
+    if (wantWake && !wakeLock && "wakeLock" in navigator && document.visibilityState === "visible") {
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release", () => { wakeLock = null; });
+    } else if (!wantWake && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (e) { wakeLock = null; }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && wantWake) updateWake(true); });
+
+function confetti() {
+  if (!opt("confetti") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cv = document.createElement("canvas");
+  cv.className = "confetti";
+  document.body.appendChild(cv);
+  const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
+  const cs = getComputedStyle(document.documentElement);
+  const cols = ["--s1", "--s2", "--s3", "--s4", "--s5", "--s6", "--s7", "--s8", "--tint"].map((v) => cs.getPropertyValue(v).trim()).filter(Boolean);
+  const P = Array.from({ length: 170 }, (_, i) => ({
+    x: W / 2 + (Math.random() - .5) * 60, y: H * .32,
+    vx: (Math.random() - .5) * 13, vy: -6 - Math.random() * 11,
+    w: 6 + Math.random() * 6, h: 9 + Math.random() * 8, r: Math.random() * 6, vr: (Math.random() - .5) * .35,
+    c: cols[i % cols.length], card: i % 9 === 0,
+  }));
+  const t0 = performance.now();
+  const tick = (t) => {
+    const k = (t - t0) / 1000;
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalAlpha = Math.max(0, Math.min(1, 4.2 - k));
+    for (const p of P) {
+      p.vy += .32; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+      const sx = Math.cos(p.r * 2);
+      if (p.card) { // kleine Flip-7-Karte
+        ctx.fillStyle = "#fffdf6"; ctx.strokeStyle = p.c; ctx.lineWidth = 1.5;
+        ctx.scale(sx, 1); ctx.fillRect(-7, -10, 14, 20); ctx.strokeRect(-7, -10, 14, 20);
+        ctx.fillStyle = p.c; ctx.font = "800 11px ui-rounded, system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("7", 0, 1);
+      } else { ctx.fillStyle = p.c; ctx.scale(sx, 1); ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); }
+      ctx.restore();
+    }
+    if (k < 4.2) requestAnimationFrame(tick); else cv.remove();
+  };
+  requestAnimationFrame(tick);
+  if (navigator.vibrate && opt("haptic")) try { navigator.vibrate([20, 40, 20]); } catch (e) { /* egal */ }
+}
 
 // ---------- Sieger ----------
 function viewWinner(gameId) {
@@ -819,6 +905,7 @@ function viewWinner(gameId) {
     db.games.push(g); save();
     stack.length = 0; stack.push([viewHome, []]); go(viewGame, g.id);
   });
+  setTimeout(confetti, 250);
   on("#home", "click", home);
 }
 
