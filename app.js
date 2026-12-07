@@ -39,8 +39,8 @@ const edName = (id) => SHORT[id] || EDITIONS[id].name;
 const TINT = { base: "#5b4fe0", flipmas: "#1f6b45", vengeance: "#2a3a9e" };
 let NUM_COLORS = DEFAULT_COLORS;
 const numCard = (n, cls = "", attrs = "", copies = 0) =>
-  `<button class="card num n${n} ${cls}" style="--c:${NUM_COLORS[n] || "#1f1a16"}" ${attrs}><b>${n}</b>${copies ? `<span class="copies">${copies === 2 ? (n === 13 ? "Lucky" : "doppelt") : copies + "×"}</span>` : ""}</button>`;
-const mini = (n, colors = NUM_COLORS) => `<span class="card mini" style="--c:${colors[n]}"><b>${n}</b></span>`;
+  `<button class="card num n${n} ${cls}" style="--c:${NUM_COLORS[n] || "#1f1a16"}" ${attrs}><i>${n}</i><b>${n}</b><i>${n}</i>${copies ? `<span class="copies">${copies === 2 ? (n === 13 ? "Lucky" : "doppelt") : copies + "×"}</span>` : ""}</button>`;
+const mini = (n, colors = NUM_COLORS) => `<span class="card mini" style="--c:${colors[n]}"><i>${n}</i><b>${n}</b><i>${n}</i></span>`;
 const chev = `<span class="chev" aria-hidden="true"><svg viewBox="0 0 8 14" width="8" height="14"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
 
 function totals(game) {
@@ -91,6 +91,7 @@ function render() {
   document.body.classList.toggle("has-dock", !!$view.querySelector(".dock"));
   mountCharts();
   if (typeof updateWake === "function") updateWake(fn === viewGame || fn === viewRound);
+  document.body.classList.toggle("tv-on", fn === viewGame);
   $view.querySelectorAll("[data-game]").forEach((el) => el.addEventListener("click", () => go(viewGameDetail, el.dataset.game)));
   window.scrollTo(0, 0);
   onScroll();
@@ -520,6 +521,13 @@ function viewGame(gameId) {
       <button class="cell link danger" id="abort"><span class="grow">Spiel abbrechen</span></button>
     </div>
     <div class="dock"><button class="btn glass-tint" id="round">Runde ${game.rounds.length + 1} eintragen</button></div>
+    <div class="tableview" aria-hidden="true">
+      <div class="tv-head"><span>Runde ${game.rounds.length + 1} · ${esc(edName(game.edition))} · Ziel ${ed.target}</span><span>${esc(playerName(dealer))} gibt</span></div>
+      <div class="tv-grid ${order.length > 5 ? "two" : ""}" style="--rows:${order.length > 5 ? Math.ceil(order.length / 2) : order.length}">${order.map((id, i) => `
+        <div class="tv-row ${t[id] === max && max > 0 ? "lead" : ""}"><span class="tv-rk">${i + 1}</span>
+          <div class="tv-nm"><span>${esc(playerName(id))}</span><div class="bar"><i style="width:${Math.max(0, Math.min(100, (t[id] / ed.target) * 100))}%"></i></div></div>
+          <span class="tv-sc rd">${t[id]}</span></div>`).join("")}</div>
+    </div>
   `));
   on("#round", "click", () => go(viewRound, game.id, null));
   on("#undo", "click", () => go(viewRound, game.id, game.rounds.length - 1));

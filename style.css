@@ -175,12 +175,6 @@ input.big { font: 800 30px var(--round); }
 .badge { background: #ffcc00; color: #000; border-radius: 8px; padding: 4px 8px; font-size: 13px; font-weight: 700; }
 .player-score { font-size: 34px; color: var(--tint); }
 
-/* Echte Kartenoptik in Flipmas und Voll fies: Karton, Goldrahmen */
-[data-cards] .num, [data-cards] .mini { background: #f7f2e4; border-color: #2b2a24; color: var(--c);
-  box-shadow: inset 0 0 0 2.5px #f7f2e4, inset 0 0 0 3.5px #d8b04a; }
-[data-cards] .num.on { box-shadow: inset 0 0 0 2.5px #f7f2e4, inset 0 0 0 3.5px #d8b04a, 0 0 0 2px var(--c), 0 6px 12px rgba(0, 0, 0, .15); }
-[data-cards] .sq .mini { box-shadow: none; }
-
 /* Spielstand */
 .lead-card, .win-card { margin: 0 16px; border-radius: 26px; color: #fff; padding: 18px; display: flex; align-items: center; gap: 16px;
   background: linear-gradient(140deg, color-mix(in srgb, var(--tint) 88%, #fff), color-mix(in srgb, var(--tint) 80%, #000));
@@ -356,3 +350,56 @@ body:not(.has-tabs):not(.has-dock) .edge { display: none; }
 .shn .player-score { font-size: 28px; min-width: 44px; text-align: right; }
 
 .confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+
+/* Zahlenkarten: gedruckte Spielkarte mit Rahmen, Eckzahlen, Prägung und Glanz */
+.card { --frame: color-mix(in srgb, var(--c) 34%, #e8dcc0); color: var(--c); overflow: hidden; border-radius: 9px;
+  background: linear-gradient(160deg, #fffdf8 0%, #fbf3e2 100%); border: 1px solid rgba(70, 50, 20, .2);
+  box-shadow: inset 0 0 0 2.5px #fffaf0, inset 0 0 0 3.5px var(--frame), 0 1px 2px rgba(40, 30, 10, .14); }
+.card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(135deg, rgba(255, 255, 255, .7) 0%, rgba(255, 255, 255, 0) 38%, rgba(0, 0, 0, 0) 70%, rgba(120, 90, 40, .07) 100%); }
+.card b { font: 900 1em/1 var(--round); letter-spacing: -.03em; position: relative; z-index: 1;
+  text-shadow: 0 .06em 0 color-mix(in srgb, var(--c) 62%, #000), 0 .1em .12em rgba(0, 0, 0, .12); }
+.card i { position: absolute; top: .2em; left: .24em; font: 900 .34em/1 var(--round); font-style: normal; color: var(--c); z-index: 1; }
+.card i + i { top: auto; left: auto; bottom: .2em; right: .24em; transform: rotate(180deg); }
+.num i + i, .sq .mini i, .fan .mini i + i { display: none; }
+.num { transition: transform .14s cubic-bezier(.3, 1.4, .5, 1), box-shadow .14s, background .14s; }
+.num.on { --frame: var(--c); transform: translateY(-4px) rotate(-2deg);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 10%, #fffdf8), color-mix(in srgb, var(--c) 20%, #fbf3e2));
+  border-color: color-mix(in srgb, var(--c) 70%, #000);
+  box-shadow: inset 0 0 0 2px #fffaf0, inset 0 0 0 4px var(--c), 0 7px 14px color-mix(in srgb, var(--c) 38%, transparent), 0 2px 3px rgba(0, 0, 0, .15); }
+.num.on:nth-child(even) { transform: translateY(-4px) rotate(2deg); }
+.num:active { transform: scale(.94); }
+.num:disabled { opacity: .3; transform: none; }
+.num .copies { z-index: 2; }
+.sq .mini { border-radius: 4px; box-shadow: inset 0 0 0 1.5px #fffaf0, inset 0 0 0 2px var(--frame); }
+.sq .mini b { text-shadow: none; }
+.hero-fan .mini, .win-card .mini { box-shadow: inset 0 0 0 4px #fffaf0, inset 0 0 0 5.5px var(--frame), 0 8px 20px rgba(30, 20, 60, .18); }
+.hero-fan .mini { border-radius: 13px; }
+/* Flipmas und Voll fies: Goldrahmen wie auf den echten Karten */
+[data-cards] .card { --frame: #d8b04a; }
+[data-cards] .num.on { --frame: var(--c); }
+/* Dunkel: Karten bleiben Karton, nur etwas gedämpft */
+:root[data-theme=dark] .card:not(.on) { filter: brightness(.93); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .card:not(.on) { filter: brightness(.93); } }
+
+/* Tisch-Ansicht: iPhone quer während eines Spiels zeigt einen großen Spielstand für alle */
+.tableview { display: none; }
+@media (orientation: landscape) and (max-height: 540px) {
+  body.tv-on .tableview { display: flex; flex-direction: column; position: fixed; inset: 0; z-index: 40; overflow: hidden;
+    padding: max(12px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+    background: radial-gradient(80% 90% at 85% 0%, color-mix(in srgb, var(--tint) 22%, transparent), transparent 70%), var(--bg); }
+  body.tv-on .nav, body.tv-on .tabs, body.tv-on .dock, body.tv-on .edge { visibility: hidden; }
+  .tv-head { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; color: var(--l2); font-weight: 600; padding: 0 4px 8px; }
+  .tv-grid { flex: 1; display: grid; grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); gap: 8px; min-height: 0; }
+  .tv-grid.two { grid-auto-flow: column; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
+  .tv-row { display: flex; align-items: center; gap: 14px; background: var(--cell); border-radius: 18px; padding: 0 18px; min-height: 0; }
+  .tv-row.lead { background: linear-gradient(140deg, color-mix(in srgb, var(--tint) 88%, #fff), color-mix(in srgb, var(--tint) 80%, #000)); color: #fff; }
+  .tv-rk { width: 30px; height: 30px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; font-weight: 700; font-size: 15px; flex: none; color: var(--l2); }
+  .tv-row.lead .tv-rk { background: rgba(255, 255, 255, .25); color: #fff; }
+  .tv-nm { flex: 1; min-width: 0; }
+  .tv-nm span { display: block; font-size: clamp(17px, 5.5vh, 30px); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tv-row .bar { margin-top: 5px; }
+  .tv-row.lead .bar { background: rgba(255, 255, 255, .25); }
+  .tv-row.lead .bar i { background: #fff; }
+  .tv-sc { font-size: clamp(26px, 11vh, 60px); line-height: 1; }
+}
