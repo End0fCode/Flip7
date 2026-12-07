@@ -747,7 +747,7 @@ function viewSettings() {
       <button class="cell" data-theme="${id}"><span class="grow t17">${label}${sub ? `<span class="l2 s13 block">${sub}</span>` : ""}</span><span class="tick">${theme === id ? "✓" : ""}</span></button>`).join("")}
     </div>
     <div class="gh">Am Tisch</div>
-    <div class="grp">${[["haptic", "Vibration beim Antippen", "Ab iOS 18"], ["wake", "Display bleibt an", "Während eines Spiels"], ["confetti", "Konfetti beim Sieg", ""]].map(([k, label, sub]) => `
+    <div class="grp">${[["haptic", "Vibration beim Antippen", "iOS: System-Haptik muss an sein"], ["wake", "Display bleibt an", "Während eines Spiels"], ["confetti", "Konfetti beim Sieg", ""]].map(([k, label, sub]) => `
       <button class="cell" data-set="${k}"><span class="grow t17">${label}${sub ? `<span class="l2 s13 block">${sub}</span>` : ""}</span><span class="tgl ${opt(k) ? "" : "off"}"></span></button>`).join("")}
     </div>
     <div class="gh">App</div>
@@ -804,25 +804,30 @@ TABS.settings = viewSettings;
 
 // ---------- Am Tisch: Vibration, Display an, Konfetti ----------
 const opt = (k) => settings[k] !== false; // Standard: an
-// Vibration: Android über navigator.vibrate; iOS (ab 18) über einen versteckten Schalter, dessen Umschalten iOS spürbar quittiert.
-const hapticSwitch = (() => {
-  const l = document.createElement("label");
-  l.setAttribute("aria-hidden", "true");
-  l.style.cssText = "position:fixed;left:-100px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none";
-  l.innerHTML = '<input type="checkbox" switch tabindex="-1">';
-  document.body.appendChild(l);
-  return l;
-})();
-function haptic() {
-  if (!opt("haptic")) return;
-  if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) { /* egal */ } return; }
-  hapticSwitch.click();
+// Vibration: Android über navigator.vibrate. iOS erlaubt Web-Apps keine Vibration per Skript (seit iOS 26.5 auch nicht
+// mehr über Umwege). Es bleibt nur der native iOS-Schalter: Ein direkter Fingertipp darauf vibriert. Deshalb liegt in
+// jedem Knopf ein unsichtbares <label>, das zu einem versteckten Schalter gehört. Der Tipp landet auf dem Label, schaltet
+// den Schalter (iOS vibriert) und läuft als normaler Klick weiter zum Knopf.
+const IOS_HAPTIC = isIOS();
+const hsw = document.createElement("input");
+hsw.type = "checkbox"; hsw.setAttribute("switch", ""); hsw.id = "hsw"; hsw.tabIndex = -1; hsw.setAttribute("aria-hidden", "true");
+hsw.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none;z-index:-1;margin:0";
+document.body.appendChild(hsw);
+function decorateHaptics(root = document) {
+  const on = IOS_HAPTIC && opt("haptic");
+  root.querySelectorAll("button").forEach((b) => {
+    const has = b.querySelector(":scope > label.hl");
+    if (on && !has) { const l = document.createElement("label"); l.className = "hl"; l.htmlFor = "hsw"; l.setAttribute("aria-hidden", "true"); b.appendChild(l); }
+    else if (!on && has) has.remove();
+  });
 }
+new MutationObserver(() => decorateHaptics()).observe(document.body, { childList: true, subtree: true });
 document.addEventListener("click", (e) => {
-  if (e.target === hapticSwitch || hapticSwitch.contains(e.target)) return;
+  if (IOS_HAPTIC || !opt("haptic") || !navigator.vibrate) return;
   const b = e.target.closest("button");
-  if (b && !b.disabled) haptic();
+  if (b && !b.disabled) try { navigator.vibrate(8); } catch (err) { /* egal */ }
 }, true);
+decorateHaptics();
 
 // Display bleibt an, solange ein Spiel oder die Erfassung offen ist
 let wakeLock = null, wantWake = false;
