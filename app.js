@@ -579,37 +579,33 @@ function viewRound(gameId, editIndex) {
     hand.numbers.forEach((x) => (counts[x] = (counts[x] || 0) + 1));
     const nxt = nextOpen(id);
     const f7 = ed.isFlip7(hand);
+    const open = order.filter((p) => !done.has(p) && p !== id).length;
+    const disMod = hand.bust && !(ed.modsWhenBust && ed.modsWhenBust(opts));
     return `
         <div class="grab"></div>
         <div class="shn"><button class="gb glass" data-close aria-label="Schließen">✕</button>
-          <b>${esc(playerName(id))}</b>
+          <div class="shn-mid"><b class="ell">${esc(playerName(id))}</b>
+            <span class="shn-sub">${hand.bust ? `<span class="badge bust-b">Bust</span>` : f7 ? `<span class="badge">Flip 7 ${hand.flip7Target ? "· −15 " + esc(playerName(hand.flip7Target)) : "+15"}</span>` : `${open ? `noch ${open} offen` : "letzte Person"}`}</span></div>
+          <span class="rd player-score">${ed.score(hand, opts)}</span>
           <button class="gb ok" data-done aria-label="Fertig">✓</button></div>
         <div class="seg"><button data-mode="cards" class="${mode[id] === "cards" ? "on" : ""}">Karten</button>
           <button data-mode="manual" class="${mode[id] === "manual" ? "on" : ""}">Punkte direkt</button></div>
         ${mode[id] === "manual" ? `
           <div class="grp"><div class="cell"><input type="number" inputmode="numeric" data-manual placeholder="Punkte" class="grow plain big" value="${hand.manual ?? ""}"></div></div>
         ` : `
-          <div class="gh">Zahlenkarten${hand.numbers.length ? ` · ${hand.numbers.length} gewählt` : ""}</div>
           <div class="grp"><div class="grid">${ed.numbers.map((x) => numCard(x, counts[x] ? "on" : "", `data-num="${x}" ${hand.bust ? "disabled" : ""}`, counts[x] > 1 ? counts[x] : 0)).join("")}</div>
           ${ed.copyHint ? `<p class="hint">${esc(ed.copyHint)}</p>` : ""}</div>
-          <div class="gh">${ed.mods.some((m) => m.sub) ? "Maluskarten" : "Bonuskarten"}</div>
           <div class="grp"><div class="mods">
             ${ed.mods.map((m) => {
               const c = hand.mods.filter((x) => x === m.id).length;
-              return `<button class="mod ${m.wide ? "wide" : ""} ${c ? "on" : ""}" data-mod="${m.id}" ${hand.bust && !(ed.modsWhenBust && ed.modsWhenBust(opts)) ? "disabled" : ""}>${m.label}${c > 1 ? `<span class="n">×${c}</span>` : ""}</button>`;
+              return `<button class="mod ${m.wide ? "wide" : ""} ${c ? "on" : ""}" data-mod="${m.id}" ${disMod ? "disabled" : ""}>${m.label}${c > 1 ? `<span class="n">×${c}</span>` : ""}</button>`;
             }).join("")}
+            <button class="mod bustchip ${hand.bust ? "on" : ""}" data-bust>Bust</button>
           </div></div>`}
-        ${opts.mega && f7 ? `<div class="gh">Flip 7 einlösen</div><div class="grp"><div class="mods">
+        ${opts.mega && f7 ? `<div class="grp"><div class="mods"><span class="mods-l">Flip 7:</span>
           <button class="mod wide ${!hand.flip7Target ? "on" : ""}" data-f7="">+15 für ${esc(playerName(id))}</button>
           ${game.playerIds.filter((p) => p !== id).map((p) => `<button class="mod wide ${hand.flip7Target === p ? "on" : ""}" data-f7="${p}">−15 ${esc(playerName(p))}</button>`).join("")}</div></div>` : ""}
-        <div class="gh">Ergebnis</div>
-        <div class="grp">
-          ${mode[id] === "cards" ? `<button class="cell" data-bust><span class="grow t17">Bust</span><span class="tgl red ${hand.bust ? "" : "off"}"></span></button>` : ""}
-          ${f7 ? `<div class="cell"><span class="grow t17">Flip 7</span><span class="badge">${hand.flip7Target ? "−15 an " + esc(playerName(hand.flip7Target)) : "+15"}</span></div>` : ""}
-          <div class="cell"><span class="grow t17">Punkte</span><span class="rd player-score">${ed.score(hand, opts)}</span></div>
-        </div>
-        <button class="btn" ${nxt ? `data-next="${nxt}"` : "data-done"}>${nxt ? `Weiter zu ${esc(playerName(nxt))}` : "Fertig"}</button>
-        <p class="foot center">${(() => { const o = order.filter((p) => !done.has(p) && p !== id).length; return o ? `Noch ${o} offen` : "Alle erfasst"; })()}</p>`;
+        <button class="btn" ${nxt ? `data-next="${nxt}"` : "data-done"}>${nxt ? `Weiter zu ${esc(playerName(nxt))}` : "Fertig"}</button>`;
   };
 
   // Gerüst einmal aufbauen; danach nur Liste bzw. Sheet-Inhalt austauschen (kein Flackern)

@@ -49,7 +49,7 @@ const EDITIONS = {
     numbers: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
     // Lucky 13: eine zweite 13 ist erlaubt, beide zählen Punkte und für den Flip 7.
     maxCopiesFor: (n) => (n === 13 ? 2 : 1),
-    copyHint: "13 zweimal antippen = Lucky 13 plus zweite 13. Unlucky 7: nur eintragen, was am Ende noch liegt.",
+    copyHint: "13 zweimal = Lucky 13. Unlucky 7: nur eintragen, was am Ende liegt.",
     mods: [
       { id: "-2", label: "−2", sub: 2 },
       { id: "-4", label: "−4", sub: 4 },
@@ -89,7 +89,7 @@ const EDITIONS = {
     numbers: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
     // Mit Geschenkpapier darf eine Zahl doppelt liegen; beide zählen Punkte und für den Flip 7.
     maxCopies: 2,
-    copyHint: "Zahl zweimal antippen = verpackte doppelte Karte (Geschenkpapier)",
+    copyHint: "Zahl zweimal antippen = doppelte Karte (Geschenkpapier)",
     mods: [
       { id: "+2", label: "+2", add: 2 },
       { id: "+4", label: "+4", add: 4 },
