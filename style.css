@@ -460,3 +460,7 @@ body:not(.has-tabs):not(.has-dock) .edge { display: none; }
 .sheet .num .ctick { width: 18px; height: 18px; font-size: 12px; line-height: 18px; top: 4px; right: 4px; }
 .sheet .modc small { font-size: clamp(8px, 2.5vw, 11px); }
 .sheet > .btn { position: sticky; bottom: 0; z-index: 3; box-shadow: 0 -2px 18px color-mix(in srgb, var(--bg) 70%, transparent); }
+/* Trennung Zahlenkarten / Zusatzkarten */
+.sheet .gsep { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin: 6px 2px 2px; color: var(--l2);
+  font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.sheet .gsep::before, .sheet .gsep::after { content: ""; flex: 1; height: 1px; background: var(--sep); }

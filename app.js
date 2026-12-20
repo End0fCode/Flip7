@@ -630,6 +630,7 @@ function viewRound(gameId, editIndex) {
             <button data-key="0">0</button><button data-key="del" aria-label="Löschen">⌫</button></div></div>
         ` : `
           <div class="grp fill"><div class="grid">${ed.numbers.map((x) => numCard(x, counts[x] ? "on" : "", `data-num="${x}" ${hand.bust ? "disabled" : ""}`, counts[x] > 1 ? counts[x] : 0)).join("")}
+            <div class="gsep"><span>Zusatzkarten</span></div>
             ${ed.mods.map((m, i) => {
               const c = hand.mods.filter((x) => x === m.id).length;
               return modCard(m, i === 0 ? "first" : "", c, `data-mod="${m.id}" ${disMod ? "disabled" : ""}`);
