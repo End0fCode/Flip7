@@ -39,7 +39,7 @@ const edName = (id) => SHORT[id] || EDITIONS[id].name;
 const TINT = { base: "#5b4fe0", flipmas: "#1f6b45", vengeance: "#2a3a9e" };
 let NUM_COLORS = DEFAULT_COLORS;
 const numCard = (n, cls = "", attrs = "", copies = 0) =>
-  `<button class="card num n${n} ${cls}" style="--c:${NUM_COLORS[n] || "#1f1a16"}" ${attrs}><i>${n}</i><b>${n}</b><i>${n}</i>${copies ? `<span class="copies">${copies === 2 ? (n === 13 ? "Lucky" : "doppelt") : copies + "×"}</span>` : ""}</button>`;
+  `<button class="card num n${n} ${cls}" style="--c:${NUM_COLORS[n] || "#1f1a16"}" ${attrs}><i>${n}</i><b>${n}</b><i>${n}</i>${/\bon\b/.test(cls) ? `<span class="ctick" aria-hidden="true">✓</span>` : ""}${copies ? `<span class="copies">${copies === 2 ? (n === 13 ? "Lucky" : "doppelt") : copies + "×"}</span>` : ""}</button>`;
 const mini = (n, colors = NUM_COLORS) => `<span class="card mini" style="--c:${colors[n]}"><i>${n}</i><b>${n}</b><i>${n}</i></span>`;
 const chev = `<span class="chev" aria-hidden="true"><svg viewBox="0 0 8 14" width="8" height="14"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
 
@@ -610,12 +610,12 @@ function viewRound(gameId, editIndex) {
         <div class="seg"><button data-mode="cards" class="${mode[id] === "cards" ? "on" : ""}">Karten</button>
           <button data-mode="manual" class="${mode[id] === "manual" ? "on" : ""}">Punkte direkt</button></div>
         ${mode[id] === "manual" ? `
-          <div class="grp"><div class="pad-show ${hand.manual == null ? "empty" : ""}">${hand.manual ?? "Punkte"}</div>
+          <div class="grp fill"><div class="pad-show ${hand.manual == null ? "empty" : ""}">${hand.manual ?? "Punkte"}</div>
           <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button data-key="${d}">${d}</button>`).join("")}
             ${opts.mega ? `<button data-key="neg" aria-label="Plus/Minus">±</button>` : `<button data-key="clr">C</button>`}
             <button data-key="0">0</button><button data-key="del" aria-label="Löschen">⌫</button></div></div>
         ` : `
-          <div class="grp"><div class="grid">${ed.numbers.map((x) => numCard(x, counts[x] ? "on" : "", `data-num="${x}" ${hand.bust ? "disabled" : ""}`, counts[x] > 1 ? counts[x] : 0)).join("")}</div>
+          <div class="grp fill"><div class="grid">${ed.numbers.map((x) => numCard(x, counts[x] ? "on" : "", `data-num="${x}" ${hand.bust ? "disabled" : ""}`, counts[x] > 1 ? counts[x] : 0)).join("")}</div>
           ${ed.copyHint ? `<p class="hint">${esc(ed.copyHint)}</p>` : ""}</div>
           <div class="grp"><div class="mods row7">
             ${[...ed.mods.filter((m) => !m.wide), "bust", ...ed.mods.filter((m) => m.wide)].map((m) => {
