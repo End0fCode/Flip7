@@ -577,7 +577,7 @@ function viewRound(gameId, editIndex) {
   let sheet = null; // id des Spielers, dessen Sheet offen ist
 
   const summary = (hand) => {
-    if (hand.manual != null) return "Punkte direkt";
+    if (hand.manual != null) return `Punkte direkt: ${hand.manual}`;
     if (hand.bust) return "Bust";
     const parts = [...hand.numbers].sort((x, y) => x - y).join(", ");
     const mods = hand.mods.map((m) => (ed.mods.find((d) => d.id === m) || { label: m }).label).join(" ");
@@ -610,21 +610,24 @@ function viewRound(gameId, editIndex) {
         <div class="seg"><button data-mode="cards" class="${mode[id] === "cards" ? "on" : ""}">Karten</button>
           <button data-mode="manual" class="${mode[id] === "manual" ? "on" : ""}">Punkte direkt</button></div>
         ${mode[id] === "manual" ? `
-          <div class="grp"><div class="cell"><input type="number" inputmode="numeric" data-manual placeholder="Punkte" class="grow plain big" value="${hand.manual ?? ""}"></div></div>
+          <div class="grp"><div class="pad-show ${hand.manual == null ? "empty" : ""}">${hand.manual ?? "Punkte"}</div>
+          <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button data-key="${d}">${d}</button>`).join("")}
+            ${opts.mega ? `<button data-key="neg" aria-label="Plus/Minus">±</button>` : `<button data-key="clr">C</button>`}
+            <button data-key="0">0</button><button data-key="del" aria-label="Löschen">⌫</button></div></div>
         ` : `
           <div class="grp"><div class="grid">${ed.numbers.map((x) => numCard(x, counts[x] ? "on" : "", `data-num="${x}" ${hand.bust ? "disabled" : ""}`, counts[x] > 1 ? counts[x] : 0)).join("")}</div>
           ${ed.copyHint ? `<p class="hint">${esc(ed.copyHint)}</p>` : ""}</div>
-          <div class="grp"><div class="mods">
-            ${ed.mods.map((m) => {
+          <div class="grp"><div class="mods row7">
+            ${[...ed.mods.filter((m) => !m.wide), "bust", ...ed.mods.filter((m) => m.wide)].map((m) => {
+              if (m === "bust") return `<button class="mod bustchip ${hand.bust ? "on" : ""}" data-bust>Bust</button>`;
               const c = hand.mods.filter((x) => x === m.id).length;
               return `<button class="mod ${m.wide ? "wide" : ""} ${c ? "on" : ""}" data-mod="${m.id}" ${disMod ? "disabled" : ""}>${m.label}${c > 1 ? `<span class="n">×${c}</span>` : ""}</button>`;
             }).join("")}
-            <button class="mod bustchip ${hand.bust ? "on" : ""}" data-bust>Bust</button>
           </div></div>`}
         ${opts.mega && f7 ? `<div class="grp"><div class="mods"><span class="mods-l">Flip 7:</span>
           <button class="mod wide ${!hand.flip7Target ? "on" : ""}" data-f7="">+15 für ${esc(playerName(id))}</button>
           ${game.playerIds.filter((p) => p !== id).map((p) => `<button class="mod wide ${hand.flip7Target === p ? "on" : ""}" data-f7="${p}">−15 ${esc(playerName(p))}</button>`).join("")}</div></div>` : ""}
-        <button class="btn" ${nxt ? `data-next="${nxt}"` : "data-done"}>${nxt ? `Weiter zu ${esc(playerName(nxt))}` : "Fertig"}</button>`;
+        <button class="btn" ${nxt ? `data-next="${nxt}"` : "data-finish"}>${nxt ? `Weiter zu ${esc(playerName(nxt))}` : editing ? "Änderung speichern" : "Runde speichern"}</button>`;
   };
 
   // Gerüst einmal aufbauen; danach nur Liste bzw. Sheet-Inhalt austauschen (kein Flackern)
@@ -653,7 +656,9 @@ function viewRound(gameId, editIndex) {
     }).join("")}</div>`;
     const open = openCount();
     delete $save.dataset.armed;
-    $save.textContent = editing ? "Änderung speichern" : open ? `Runde speichern · noch ${open} offen` : "Runde speichern";
+    const first = order.find((id) => !done.has(id));
+    if (!editing && first) { $save.dataset.go = first; $save.textContent = `${open === n ? "Los geht’s mit" : "Weiter mit"} ${playerName(first)} · noch ${open} offen`; }
+    else { delete $save.dataset.go; $save.textContent = editing ? "Änderung speichern" : "Runde speichern"; }
   };
 
   const renderSheet = (fresh = false) => {
@@ -667,30 +672,50 @@ function viewRound(gameId, editIndex) {
     if (!animate) $sh.querySelector(".sheet").scrollTop = 0;
   };
   const refresh = () => { renderList(); renderSheet(); };
+  // Wer gerade "Punkte direkt" nutzt, bekommt beim nächsten (noch leeren) Spieler gleich wieder das Ziffernfeld.
+  let lastMode = "cards";
+  const untouched = (hand) => !hand.bust && hand.manual == null && !hand.numbers.length && !hand.mods.length;
+  const openSheet = (id) => {
+    if (untouched(hands[id])) mode[id] = lastMode;
+    sheet = id; renderList(); renderSheet(true);
+  };
 
   // Ein einziger Klick-Handler für alles (Event-Delegation)
   $view.onclick = (e) => {
     const t = (sel) => e.target.closest(sel);
     let el;
-    if ((el = t("[data-open]"))) { sheet = el.dataset.open; renderSheet(true); return; }
+    if ((el = t("[data-open]"))) { openSheet(el.dataset.open); return; }
     if ((el = t("[data-qbust]"))) {
       const hand = hands[el.dataset.qbust];
       hand.bust = !hand.bust;
       if (hand.bust) { hand.manual = null; mode[el.dataset.qbust] = "cards"; done.add(el.dataset.qbust); }
       renderList(); return;
     }
-    if (t("#save")) return saveRound();
+    if ((el = t("#save"))) { if (el.dataset.go) openSheet(el.dataset.go); else saveRound(); return; }
     if (!sheet) return;
     const id = sheet, hand = hands[id];
     if (t("[data-close]")) { sheet = null; refresh(); return; }
     if (t("[data-done]")) { done.add(id); sheet = null; refresh(); return; }
-    if ((el = t("[data-next]"))) { done.add(id); sheet = el.dataset.next; renderList(); renderSheet(true); return; }
+    if ((el = t("[data-next]"))) { done.add(id); openSheet(el.dataset.next); return; }
+    if (t("[data-finish]")) { done.add(id); return saveRound(); }
     if ((el = t("[data-mode]"))) {
-      mode[id] = el.dataset.mode;
+      mode[id] = lastMode = el.dataset.mode;
       if (mode[id] === "cards") hand.manual = null;
-      refresh();
-      const m = $sh.querySelector("[data-manual]"); if (m) m.focus();
-      return;
+      refresh(); return;
+    }
+    if ((el = t("[data-key]"))) {
+      const k = el.dataset.key;
+      const cur = hand.manual;
+      if (k === "neg") { if (cur) hand.manual = -cur; }
+      else if (k === "clr") hand.manual = null;
+      else {
+        const neg = cur < 0;
+        let digits = cur == null ? "" : String(Math.abs(cur));
+        if (k === "del") digits = digits.slice(0, -1);
+        else if (digits.length < 3) digits = (digits === "0" ? "" : digits) + k;
+        hand.manual = digits ? (neg ? -1 : 1) * Number(digits) : null;
+      }
+      refresh(); return;
     }
     if ((el = t("[data-num]"))) {
       const x = Number(el.dataset.num);
@@ -709,14 +734,6 @@ function viewRound(gameId, editIndex) {
     if ((el = t("[data-f7]"))) { hand.flip7Target = el.dataset.f7 || null; refresh(); return; }
     if (t("[data-bust]")) { hand.bust = !hand.bust; refresh(); return; }
   };
-  $view.oninput = (e) => {
-    if (!sheet || !e.target.matches("[data-manual]")) return;
-    const hand = hands[sheet];
-    const v = parseInt(e.target.value, 10);
-    hand.manual = Number.isNaN(v) ? null : v;
-    $sh.querySelector(".player-score").textContent = ed.score(hand, opts);
-    renderList();
-  };
 
   function saveRound() {
     const open = openCount();
@@ -726,7 +743,7 @@ function viewRound(gameId, editIndex) {
     const end = checkEnd(game);
     if (end.done) { game.finishedAt = Date.now(); game.winnerId = end.winner; }
     save();
-    $view.onclick = null; $view.oninput = null;
+    $view.onclick = null;
     document.body.style.overflow = "";
     if (end.done) { stack.length = 0; stack.push([viewHome, []]); go(viewWinner, game.id); }
     else back();

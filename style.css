@@ -403,3 +403,14 @@ body:not(.has-tabs):not(.has-dock) .edge { display: none; }
   .tv-row.lead .bar i { background: #fff; }
   .tv-sc { font-size: clamp(26px, 11vh, 60px); line-height: 1; }
 }
+
+/* Erfassen: Modifikatoren + Bust in einer Reihe, eigenes Ziffernfeld statt iOS-Tastatur */
+.sheet .mods.row7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.sheet .mods.row7 .mod { min-width: 0; padding: 0; }
+.sheet .mods.row7 .mod.wide { grid-column: 1 / -1; }
+.sheet .mods.row7 .bustchip { margin-left: 0; }
+.pad-show { font: 800 34px var(--round); text-align: center; padding: 10px 12px 2px; color: var(--ink); min-height: 52px; }
+.pad-show.empty { color: var(--l2); opacity: .6; }
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px 10px 10px; }
+.pad button { height: 48px; border: 0; border-radius: 14px; background: var(--fill); color: var(--ink); font: 600 22px var(--round); }
+.pad button:active { background: var(--tint); color: #fff; }
