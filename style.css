@@ -459,3 +459,4 @@ body:not(.has-tabs):not(.has-dock) .edge { display: none; }
 .sheet .modc.long { font-size: clamp(15px, 4.6vw, 22px); }
 .sheet .num .ctick { width: 18px; height: 18px; font-size: 12px; line-height: 18px; top: 4px; right: 4px; }
 .sheet .modc small { font-size: clamp(8px, 2.5vw, 11px); }
+.sheet > .btn { position: sticky; bottom: 0; z-index: 3; box-shadow: 0 -2px 18px color-mix(in srgb, var(--bg) 70%, transparent); }
