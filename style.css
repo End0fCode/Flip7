@@ -436,3 +436,31 @@ body:not(.has-tabs):not(.has-dock) .edge { display: none; }
 .sheet .pad { flex: 1; min-height: 0; grid-auto-rows: minmax(48px, 1fr); gap: 8px; }
 .sheet .pad button { height: auto; font-size: 28px; border-radius: 16px; }
 .sheet > .btn { height: 56px; margin-top: 12px; }
+/* Mega-Fies: Flip-7-Ziel im Badge wählbar (native Auswahl, Layout bleibt gleich) */
+.f7pick { position: relative; display: inline-block; }
+.f7pick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; -webkit-appearance: none; appearance: none; }
+.shn-sub .f7pick { font-size: 12px; padding: 2px 8px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.shn-sub { max-width: 100%; }
+/* Sonderkarten im Kartenformat */
+.sheet .grid { grid-auto-rows: minmax(54px, 1fr); }
+.sheet .modc.first { grid-column-start: 1; }
+.sheet .modc { font-size: clamp(22px, 7vw, 34px); }
+.sheet .modc.long { font-size: clamp(18px, 5.6vw, 26px); }
+.sheet .modc small { position: absolute; left: 0; right: 0; bottom: 7%; text-align: center; font: 700 11px/1 var(--font); color: var(--c); z-index: 1; }
+.sheet .modc.on small { color: #fff; }
+.sheet .modc .copies { bottom: auto; top: 5px; left: 6px; transform: none; }
+.sheet .modc:disabled { opacity: .3; }
+.sheet .modc.on .copies { top: 5px; bottom: auto; left: 6px; transform: none; }
+/* Hochformat wie echte Karten (5:7), 5 pro Reihe */
+.sheet .grp.fill { margin-left: 10px; margin-right: 10px; }
+.sheet .grid { flex: none; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: auto; gap: 7px; padding: 8px; align-content: start; }
+.sheet .num { aspect-ratio: 5 / 7; height: auto; max-height: none; font-size: clamp(22px, 7.4vw, 34px); border-radius: 10px; }
+.sheet .modc { font-size: clamp(19px, 6.2vw, 30px); }
+.sheet .modc.long { font-size: clamp(15px, 4.6vw, 22px); }
+.sheet .num .ctick { width: 18px; height: 18px; font-size: 12px; line-height: 18px; top: 4px; right: 4px; }
+.sheet .modc small { font-size: clamp(8px, 2.5vw, 11px); }
+.sheet > .btn { position: sticky; bottom: 0; z-index: 3; box-shadow: 0 -2px 18px color-mix(in srgb, var(--bg) 70%, transparent); }
+/* Trennung Zahlenkarten / Zusatzkarten */
+.sheet .gsep { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin: 6px 2px 2px; color: var(--l2);
+  font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.sheet .gsep::before, .sheet .gsep::after { content: ""; flex: 1; height: 1px; background: var(--sep); }

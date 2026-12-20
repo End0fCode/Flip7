@@ -40,6 +40,15 @@ const TINT = { base: "#5b4fe0", flipmas: "#1f6b45", vengeance: "#2a3a9e" };
 let NUM_COLORS = DEFAULT_COLORS;
 const numCard = (n, cls = "", attrs = "", copies = 0) =>
   `<button class="card num n${n} ${cls}" style="--c:${NUM_COLORS[n] || "#1f1a16"}" ${attrs}><i>${n}</i><b>${n}</b><i>${n}</i>${/\bon\b/.test(cls) ? `<span class="ctick" aria-hidden="true">✓</span>` : ""}${copies ? `<span class="copies">${copies === 2 ? (n === 13 ? "Lucky" : "doppelt") : copies + "×"}</span>` : ""}</button>`;
+// Sonderkarten (Bonus, Malus, ×2, ÷2, Geschenk, Bust) im selben Kartenformat wie die Zahlen
+const MOD_COLORS = { base: "#e0802a", flipmas: "#b8912a", vengeance: "#e2512f", gift: "#3f97d1", bust: "#d6302a" };
+const modCard = (m, cls, count, attrs) => {
+  const parts = m.label.split(" ");
+  const big = parts.pop(), cap = parts.join(" ");
+  const color = MOD_COLORS[m.id] || MOD_COLORS[document.documentElement.dataset.ed] || MOD_COLORS.base;
+  return `<button class="card num modc ${m.id === "bust" ? "bustc" : ""} ${big.length > 3 ? "long" : ""} ${count ? "on" : ""} ${cls}" style="--c:${color}" ${attrs}>
+    <b>${esc(big)}</b>${cap ? `<small>${esc(cap)}</small>` : ""}${count ? `<span class="ctick" aria-hidden="true">✓</span>` : ""}${count > 1 ? `<span class="copies">${count}×</span>` : ""}</button>`;
+};
 const mini = (n, colors = NUM_COLORS) => `<span class="card mini" style="--c:${colors[n]}"><i>${n}</i><b>${n}</b><i>${n}</i></span>`;
 const chev = `<span class="chev" aria-hidden="true"><svg viewBox="0 0 8 14" width="8" height="14"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
 
@@ -85,7 +94,7 @@ function render() {
   const showTabs = stack.length <= 1;
   document.body.classList.toggle("has-tabs", showTabs);
   $tabs.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("on", TABS[b.dataset.tab] === root));
-  $view.onclick = null; $view.oninput = null;
+  $view.onclick = null; $view.oninput = null; $view.onchange = null;
   $view.innerHTML = "";
   fn(...args);
   document.body.classList.toggle("has-dock", !!$view.querySelector(".dock"));
@@ -604,7 +613,12 @@ function viewRound(gameId, editIndex) {
         <div class="grab"></div>
         <div class="shn"><button class="gb glass" data-close aria-label="Schließen">✕</button>
           <div class="shn-mid"><b class="ell">${esc(playerName(id))}</b>
-            <span class="shn-sub">${hand.bust ? `<span class="badge bust-b">Bust</span>` : f7 ? `<span class="badge">Flip 7 ${hand.flip7Target ? "· −15 " + esc(playerName(hand.flip7Target)) : "+15"}</span>` : `${open ? `noch ${open} offen` : "letzte Person"}`}</span></div>
+            <span class="shn-sub">${hand.bust ? `<span class="badge bust-b">Bust</span>` : f7 ? (opts.mega
+              // Mega-Fies: Wahl über die native Auswahl im Badge, damit sich das Layout nicht verschiebt
+              ? `<label class="badge f7pick">Flip 7 ${hand.flip7Target ? "−15 " + esc(playerName(hand.flip7Target)) : "+15"} ▾
+                  <select data-f7sel aria-label="Flip 7 Punkte"><option value="" ${!hand.flip7Target ? "selected" : ""}>+15 für ${esc(playerName(id))}</option>
+                  ${game.playerIds.filter((p) => p !== id).map((p) => `<option value="${p}" ${hand.flip7Target === p ? "selected" : ""}>−15 für ${esc(playerName(p))}</option>`).join("")}</select></label>`
+              : `<span class="badge">Flip 7 +15</span>`) : `${open ? `noch ${open} offen` : "letzte Person"}`}</span></div>
           <span class="rd player-score">${ed.score(hand, opts)}</span>
           <button class="gb ok" data-done aria-label="Fertig">✓</button></div>
         <div class="seg"><button data-mode="cards" class="${mode[id] === "cards" ? "on" : ""}">Karten</button>
@@ -615,18 +629,14 @@ function viewRound(gameId, editIndex) {
             ${opts.mega ? `<button data-key="neg" aria-label="Plus/Minus">±</button>` : `<button data-key="clr">C</button>`}
             <button data-key="0">0</button><button data-key="del" aria-label="Löschen">⌫</button></div></div>
         ` : `
-          <div class="grp fill"><div class="grid">${ed.numbers.map((x) => numCard(x, counts[x] ? "on" : "", `data-num="${x}" ${hand.bust ? "disabled" : ""}`, counts[x] > 1 ? counts[x] : 0)).join("")}</div>
-          ${ed.copyHint ? `<p class="hint">${esc(ed.copyHint)}</p>` : ""}</div>
-          <div class="grp"><div class="mods row7">
-            ${[...ed.mods.filter((m) => !m.wide), "bust", ...ed.mods.filter((m) => m.wide)].map((m) => {
-              if (m === "bust") return `<button class="mod bustchip ${hand.bust ? "on" : ""}" data-bust>Bust</button>`;
+          <div class="grp fill"><div class="grid">${ed.numbers.map((x) => numCard(x, counts[x] ? "on" : "", `data-num="${x}" ${hand.bust ? "disabled" : ""}`, counts[x] > 1 ? counts[x] : 0)).join("")}
+            <div class="gsep"><span>Zusatzkarten</span></div>
+            ${ed.mods.map((m, i) => {
               const c = hand.mods.filter((x) => x === m.id).length;
-              return `<button class="mod ${m.wide ? "wide" : ""} ${c ? "on" : ""}" data-mod="${m.id}" ${disMod ? "disabled" : ""}>${m.label}${c > 1 ? `<span class="n">×${c}</span>` : ""}</button>`;
+              return modCard(m, i === 0 ? "first" : "", c, `data-mod="${m.id}" ${disMod ? "disabled" : ""}`);
             }).join("")}
-          </div></div>`}
-        ${opts.mega && f7 ? `<div class="grp"><div class="mods"><span class="mods-l">Flip 7:</span>
-          <button class="mod wide ${!hand.flip7Target ? "on" : ""}" data-f7="">+15 für ${esc(playerName(id))}</button>
-          ${game.playerIds.filter((p) => p !== id).map((p) => `<button class="mod wide ${hand.flip7Target === p ? "on" : ""}" data-f7="${p}">−15 ${esc(playerName(p))}</button>`).join("")}</div></div>` : ""}
+            ${modCard({ id: "bust", label: "Bust" }, "", hand.bust ? 1 : 0, "data-bust")}</div>
+          ${ed.copyHint ? `<p class="hint">${esc(ed.copyHint)}</p>` : ""}</div>`}
         <button class="btn" ${nxt ? `data-next="${nxt}"` : "data-finish"}>${nxt ? `Weiter zu ${esc(playerName(nxt))}` : editing ? "Änderung speichern" : "Runde speichern"}</button>`;
   };
 
@@ -731,8 +741,13 @@ function viewRound(gameId, editIndex) {
       if (c < max) hand.mods.push(m); else hand.mods = hand.mods.filter((x) => x !== m);
       refresh(); return;
     }
-    if ((el = t("[data-f7]"))) { hand.flip7Target = el.dataset.f7 || null; refresh(); return; }
     if (t("[data-bust]")) { hand.bust = !hand.bust; refresh(); return; }
+  };
+
+  $view.onchange = (e) => {
+    if (!sheet || !e.target.matches("[data-f7sel]")) return;
+    hands[sheet].flip7Target = e.target.value || null;
+    refresh();
   };
 
   function saveRound() {
@@ -743,7 +758,7 @@ function viewRound(gameId, editIndex) {
     const end = checkEnd(game);
     if (end.done) { game.finishedAt = Date.now(); game.winnerId = end.winner; }
     save();
-    $view.onclick = null;
+    $view.onclick = null; $view.onchange = null;
     document.body.style.overflow = "";
     if (end.done) { stack.length = 0; stack.push([viewHome, []]); go(viewWinner, game.id); }
     else back();
